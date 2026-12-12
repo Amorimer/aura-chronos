@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayLabel, eventCard, reminderCard, taskCard } from "./wa-cards.ts";
+import { briefText, dayLabel, eventCard, reminderCard, taskCard } from "./wa-cards.ts";
 
 const TODAY = "2026-11-13"; // sexta
 
@@ -45,4 +45,22 @@ test("reminder of an event carries the whole card, headed by when it is", () => 
     recurrence: "daily", recurrence_until: "2026-12-31", remind_minutes: 0, notes,
   }, "2026-12-12", "· Agora");
   assert.equal(c, `📅 *Oração e Visualização Profissional* · Agora\n• Data: a partir de hoje (Sáb) 🔁 todos os dias, termina no dia 31 de Dez (Qui)\n• Horário: 14:00 às 15:00\n• Aviso: No momento do evento\n• Notas: ${notes}`);
+});
+
+test("morning brief lists everything: events with notes, all open tasks, notes", () => {
+  const t = briefText({
+    today: "2026-12-12",
+    events: [{ title: "Oração e Visualização Profissional", all_day: false, start: "2026-12-12T14:00", end: "2026-12-12T15:00", notes: "Visualizo uma oportunidade." }],
+    tasks: [{ title: "Colocar a opção de ver anúncio no app", due: "2026-11-20T09:00" }],
+    notes: [{ title: "Link do LinkedIn", body: "https://lnkd.in/p/x" }],
+    pendingSpends: 2,
+  });
+  assert.equal(t, "☀️ *Bom dia! Seu dia — Sábado, 12 de dezembro*\n\n📅 *Compromissos de hoje (1)*\n• 14:00 às 15:00 · 📅 *Oração e Visualização Profissional*\n   📝 Visualizo uma oportunidade.\n\n✅ *Tarefas em aberto (1)*\n• Colocar a opção de ver anúncio no app (prazo: 20/11 09:00)\n\n🗒️ *Notas (1)*\n• *Link do LinkedIn*\n   https://lnkd.in/p/x\n\n💰 2 gastos para conferir na aba Finanças.");
+});
+
+test("a very long brief shortens notes to fit WhatsApp's limit", () => {
+  const long = "x".repeat(2000);
+  const t = briefText({ today: "2026-12-12", events: [1, 2, 3].map((i) => ({ title: `E${i}`, all_day: true, start: "2026-12-12", end: "2026-12-12", notes: long })), tasks: [], notes: [], pendingSpends: 0 });
+  assert.ok(t.length <= 4090);
+  assert.ok(t.includes("…"));
 });

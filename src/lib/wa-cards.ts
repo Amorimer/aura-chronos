@@ -95,3 +95,50 @@ function card(emoji: string, title: string, verb: string, rows: [string, string 
   const lines = rows.filter(([, v]) => v && String(v).trim()).map(([k, v]) => `• ${k}: ${String(v).trim()}`);
   return `${emoji} *${title.replace(/\*/g, "")}* ${verb}\n${lines.join("\n")}`;
 }
+
+export type BriefData = {
+  today: string;
+  events: { title: string; all_day: boolean; start: string; end: string; location?: string | null; notes?: string | null }[];
+  tasks: { title: string; due?: string | null; notes?: string | null }[];
+  notes: { title: string; body: string }[];
+  pendingSpends: number;
+};
+
+const WEEKDAY = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const MONTH = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/**
+ * Morning summary: everything in one message, no extra taps. Today's events with time, place and notes,
+ * every open task, every note, and spends waiting for confirmation. Long notes are shortened to fit
+ * WhatsApp's 4096-character limit.
+ */
+export function briefText(b: BriefData, noteLimit = 0): string {
+  const [y, m, d] = b.today.split("-").map(Number);
+  const dow = WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const cut = (s: string) => (noteLimit && s.length > noteLimit ? `${s.slice(0, noteLimit).trimEnd()}…` : s);
+  const parts: string[] = [`☀️ *Bom dia! Seu dia — ${dow}, ${d} de ${MONTH[m - 1]}*`];
+
+  const ev = b.events.map((e) => {
+    const when = e.all_day ? "Dia todo" : `${e.start.slice(11, 16)}${e.end.slice(0, 10) === e.start.slice(0, 10) && e.end.slice(11, 16) !== e.start.slice(11, 16) ? ` às ${e.end.slice(11, 16)}` : ""}`;
+    const lines = [`• ${when} · ${emojiFor(e.title, "📅")} *${e.title}*`];
+    if (e.location) lines.push(`   📍 ${e.location}`);
+    if (e.notes?.trim()) lines.push(`   📝 ${cut(e.notes.trim())}`);
+    return lines.join("\n");
+  });
+  parts.push(`📅 *Compromissos de hoje (${b.events.length})*\n${ev.length ? ev.join("\n") : "• Nenhum compromisso hoje."}`);
+
+  const tk = b.tasks.map((t) => {
+    const due = t.due ? ` (prazo: ${t.due.slice(8, 10)}/${t.due.slice(5, 7)}${t.due.length > 10 ? ` ${t.due.slice(11, 16)}` : ""})` : "";
+    return `• ${t.title}${due}${t.notes?.trim() ? `\n   📝 ${cut(t.notes.trim())}` : ""}`;
+  });
+  parts.push(`✅ *Tarefas em aberto (${b.tasks.length})*\n${tk.length ? tk.join("\n") : "• Nenhuma tarefa em aberto."}`);
+
+  if (b.notes.length) {
+    parts.push(`🗒️ *Notas (${b.notes.length})*\n${b.notes.map((n) => `• *${n.title || "Sem título"}*${n.body.trim() ? `\n   ${cut(n.body.trim())}` : ""}`).join("\n")}`);
+  }
+  if (b.pendingSpends > 0) parts.push(`💰 ${b.pendingSpends} ${b.pendingSpends > 1 ? "gastos" : "gasto"} para conferir na aba Finanças.`);
+
+  const text = parts.join("\n\n");
+  if (text.length > 4000 && noteLimit !== 120) return briefText(b, noteLimit ? 120 : 300);
+  return text.slice(0, 4090);
+}

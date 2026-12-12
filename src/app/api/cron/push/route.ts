@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendWhatsAppNotice, whatsappConfigured } from "@/lib/whatsapp";
 import { noticeButtons, parseRef } from "@/lib/wa-buttons";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
-import { eventCard, taskCard } from "@/lib/wa-cards";
+import { briefText, eventCard, taskCard } from "@/lib/wa-cards";
 import { toLocalDate, toLocalDateTime } from "@/lib/time";
 import type { EventRow, TaskRow } from "@/lib/types";
 
@@ -50,9 +50,12 @@ export async function POST(req: Request) {
   if (whatsappConfigured()) {
     const wa = (messages ?? []).filter((m) => m.wa?.phone);
     const cards = await reminderCards(wa);
+    const briefs = await morningBriefs(wa);
     await Promise.all(wa.map(async (m) => {
+      // The morning brief is the whole day in one message, with no buttons to tap.
+      const brief = m.brief ? briefs.get(m.wa!.phone) : undefined;
       const r = await sendWhatsAppNotice({ to: m.wa!.phone, title: m.title, body: m.body, window: m.wa!.window,
-        buttons: noticeButtons(m.ref, m.brief, m.keepalive), kind: m.brief ? "brief" : "reminder", card: cards.get(m.tag) });
+        buttons: brief ? [] : noticeButtons(m.ref, m.brief, m.keepalive), kind: m.brief ? "brief" : "reminder", card: brief ?? cards.get(m.tag) });
       if (r.ok) waSent++;
       else console.error("whatsapp send failed", r.status, JSON.stringify(r.json).slice(0, 300));
     }));
@@ -104,6 +107,46 @@ async function reminderCards(messages: Msg[]): Promise<Map<string, string>> {
       }
     } catch (err) {
       console.error("reminder card failed", m.tag, err);
+    }
+  }
+  return out;
+}
+
+/** Full morning brief per phone: today's events with notes, every open task, every note, spends to confirm. */
+async function morningBriefs(messages: Msg[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!adminConfigured()) return out;
+  const phones = messages.filter((m) => m.brief).map((m) => m.wa!.phone);
+  if (!phones.length) return out;
+  const db = adminClient();
+  const { data: profiles } = await db.from("profiles").select("id,timezone,whatsapp_phone").in("whatsapp_phone", phones);
+  for (const p of (profiles ?? []) as { id: string; timezone: string; whatsapp_phone: string }[]) {
+    try {
+      const tz = p.timezone || "America/Sao_Paulo";
+      const today = toLocalDate(new Date(), tz);
+      const { data: items } = await db.rpc("wa_day_items", { p_user: p.id });
+      const eventIds = ((items ?? []) as { kind: string; id: string }[]).filter((i) => i.kind === "e").map((i) => i.id);
+      const [ev, tk, nt, sp] = await Promise.all([
+        eventIds.length ? db.from("events").select("*").in("id", eventIds) : Promise.resolve({ data: [] }),
+        db.from("tasks").select("title,due_at,notes").eq("user_id", p.id).is("done_at", null).order("due_at", { nullsFirst: false }),
+        db.from("notes").select("title,body").eq("user_id", p.id).order("updated_at", { ascending: false }).limit(30),
+        db.from("expenses").select("id", { count: "exact", head: true }).eq("user_id", p.id).eq("status", "pendente"),
+      ]);
+      const timeOf = (iso: string) => toLocalDateTime(new Date(iso), tz).slice(11, 16);
+      const events = ((ev.data ?? []) as EventRow[])
+        .map((e) => ({
+          title: e.title, all_day: e.all_day, location: e.location, notes: e.notes,
+          start: e.all_day ? today : `${today}T${timeOf(e.start_at)}`, end: e.all_day ? today : `${today}T${timeOf(e.end_at)}`,
+        }))
+        .sort((a, b) => (a.all_day === b.all_day ? a.start.localeCompare(b.start) : a.all_day ? -1 : 1));
+      out.set(p.whatsapp_phone, briefText({
+        today, events,
+        tasks: ((tk.data ?? []) as { title: string; due_at: string | null; notes: string | null }[]).map((t) => ({ title: t.title, notes: t.notes, due: t.due_at ? toLocalDateTime(new Date(t.due_at), tz) : null })),
+        notes: (nt.data ?? []) as { title: string; body: string }[],
+        pendingSpends: sp.count ?? 0,
+      }));
+    } catch (err) {
+      console.error("morning brief failed", p.id, err);
     }
   }
   return out;

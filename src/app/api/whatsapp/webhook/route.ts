@@ -54,6 +54,9 @@ async function handle(messages: Inbound[], sb: SupabaseClient, secret: string, a
     const { data: name } = await sb.rpc("wa_touch", { p_secret: secret, p_phone: m.from, p_stop: stop });
     if (name === null || name === undefined) {
       await sendWhatsAppText(m.from, `Este número ainda não está conectado. No Aura Cronos, abra Ajustes e toque em Conectar WhatsApp.${appUrl ? `\n${appUrl}/ajustes` : ""}`);
+    } else if (/^#?manter$/i.test(text)) {
+      // "manter": only keeps the free 24h window open (wa_touch above); no reply, nothing else to do.
+      continue;
     } else if (stop) {
       await sendWhatsAppText(m.from, "Certo, parei de enviar lembretes por aqui. Para voltar, ative em Ajustes no app.");
     } else if (start) {
