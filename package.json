@@ -16,7 +16,7 @@
     "@supabase/supabase-js": "^2.118.0",
     "ai": "^7.0.150",
     "geist": "^1.8.2",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "web-push": "^3.6.7",
@@ -29,7 +29,7 @@
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
