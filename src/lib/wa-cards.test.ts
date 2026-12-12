@@ -37,3 +37,12 @@ test("tasks and reminders", () => {
   assert.equal(reminderCard({ title: "Tomar remédio", at: "2026-11-13T22:00", recurrence: "daily" }, TODAY),
     "⏰ *Tomar remédio* Adicionado\n• Tipo: Lembrete\n• Data: a partir de Hoje (Sex) 🔁 todos os dias\n• Horário: 22:00\n• Aviso: No momento do lembrete");
 });
+
+test("reminder of an event carries the whole card, headed by when it is", () => {
+  const notes = 'Visualizo uma oportunidade de trabalho alinhada às minhas habilidades.\n\n"Sirva, pois, a tua benignidade para me consolar."\n(Salmos 119:76)\n\nAmém.';
+  const c = eventCard({
+    title: "Oração e Visualização Profissional", all_day: false, start: "2026-12-12T14:00", end: "2026-12-12T15:00",
+    recurrence: "daily", recurrence_until: "2026-12-31", remind_minutes: 0, notes,
+  }, "2026-12-12", "· Agora");
+  assert.equal(c, `📅 *Oração e Visualização Profissional* · Agora\n• Data: a partir de hoje (Sáb) 🔁 todos os dias, termina no dia 31 de Dez (Qui)\n• Horário: 14:00 às 15:00\n• Aviso: No momento do evento\n• Notas: ${notes}`);
+});

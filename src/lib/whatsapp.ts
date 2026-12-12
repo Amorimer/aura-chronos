@@ -107,12 +107,17 @@ export async function sendWhatsAppList(to: string, text: string, button: string,
  */
 export async function sendWhatsAppNotice(opts: {
   to: string; title: string; body: string; url?: string; window: boolean; buttons?: WaButton[]; kind?: "reminder" | "brief";
+  /** Full card (title, date, time, reminder, notes). Sent instead of the short title + body text. */
+  card?: string | null;
 }) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "";
-  const link = opts.url && appUrl ? `${appUrl}${opts.url}` : "";
   if (opts.window) {
-    const text = `⏰ *${opts.title}*${opts.body ? `\n${opts.body}` : ""}${link ? `\n${link}` : ""}`;
-    return opts.buttons?.length ? sendWhatsAppButtons(opts.to, text, opts.buttons) : sendWhatsAppText(opts.to, text);
+    const text = opts.card || `⏰ *${opts.title}*${opts.body ? `\n${opts.body}` : ""}`;
+    if (!opts.buttons?.length) return sendWhatsAppText(opts.to, text);
+    // Button messages hold up to 1024 characters. A longer card goes in full as text, then the buttons.
+    if (text.length <= 1000) return sendWhatsAppButtons(opts.to, text, opts.buttons);
+    const r = await sendWhatsAppText(opts.to, text);
+    if (!r.ok) return r;
+    return sendWhatsAppButtons(opts.to, `⏰ *${opts.title.slice(0, 200)}*`, opts.buttons);
   }
   // Beta: zero cost. Templates are billed per message, so they only go out when explicitly turned on.
   if (process.env.WHATSAPP_TEMPLATES_ON !== "1") return { ok: false, status: 0, json: { skipped: "window closed; paid templates off (set WHATSAPP_TEMPLATES_ON=1 to enable)" } };
