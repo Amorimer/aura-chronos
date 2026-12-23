@@ -503,6 +503,35 @@ export function buildTools(ctx: Ctx) {
         return error ? { error: error.message } : { ok: true };
       },
     }),
+
+    review_text: tool({
+      description: "Entrega a revisão de um texto do usuário: corrige ortografia, gramática, pontuação e clareza, e aponta onde melhorar com exemplos. Use quando ele pedir para revisar, corrigir, melhorar ou reescrever um texto, ou mudar o tom dele. O sistema mostra o resultado; não repita na resposta.",
+      inputSchema: z.object({
+        revised: z.string().min(1).describe("O texto COMPLETO já revisado, pronto para copiar, com as quebras de linha. Sem comentários nem aspas em volta."),
+        changes: z.array(z.string()).max(12).describe("O que foi corrigido, uma frase curta por item. Vazio se não havia nada a corrigir."),
+        suggestions: z.array(z.object({
+          where: z.string().describe("O trecho exato do texto revisado que pode melhorar. Vazio se for algo que falta no texto."),
+          tip: z.string().describe("O que melhorar ali e por quê, em uma frase curta."),
+          example: z.string().describe("Esse trecho reescrito, pronto para usar. Se faltar um dado, use [colchetes] em vez de inventar."),
+        })).max(4).describe("De 1 a 4 pontos de melhoria que NÃO foram aplicados. Vazio só se não houver nada útil a sugerir."),
+      }),
+      execute: async (review) => ({ review }),
+    }),
+
+    translate_text: tool({
+      description: "Entrega a tradução de um texto de ou para qualquer idioma, com outras formas de dizer. Use quando o usuário pedir para traduzir ou perguntar como se diz algo em outro idioma. O sistema mostra o resultado; não repita na resposta.",
+      inputSchema: z.object({
+        from: z.string().describe("Idioma original, em português. Ex.: Português"),
+        to: z.string().describe("Idioma da tradução, em português. Ex.: Inglês"),
+        translation: z.string().min(1).describe("A tradução COMPLETA e natural, pronta para copiar, com as quebras de linha. Sem comentários nem aspas em volta."),
+        alternatives: z.array(z.object({
+          text: z.string().describe("Outra forma de dizer, no idioma da tradução. Em textos longos, só do trecho em questão."),
+          when: z.string().describe("Quando usar, em português. Ex.: Mais formal, para trabalho"),
+        })).max(3).describe("De 1 a 3 alternativas úteis."),
+        notes: z.array(z.string()).max(3).describe("Dicas curtas em português: expressão, gíria ou, se o alfabeto não for latino, a pronúncia. Vazio se não houver."),
+      }),
+      execute: async (translation) => ({ translation }),
+    }),
   };
 }
 

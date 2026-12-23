@@ -3,10 +3,11 @@ import { assistantInstructions, MODEL } from "./assistant";
 import { buildTools } from "./agent-tools";
 import { getProfile } from "./data";
 import { clientAsUser } from "./supabase/admin";
-import { downloadMedia, markReadTyping, sendWhatsAppButtons, sendWhatsAppShareCard, sendWhatsAppText } from "./whatsapp";
+import { downloadMedia, markReadTyping, sendWhatsAppButtons, sendWhatsAppShareCard, sendWhatsAppText, type WaButton } from "./whatsapp";
 import { eventCard, reminderCard, taskCard, type EventCard, type TaskCard } from "./wa-cards";
 import { toLocalDate, toLocalDateTime } from "./time";
 import { expenseButtons } from "./wa-buttons";
+import { reviewNotes, reviewOptions, splitText, toButtons, translationNotes, translationOptions, type TextReview, type Translation } from "./text-review";
 
 export type Inbound = {
   id: string; from: string; type: string;
@@ -78,9 +79,17 @@ export async function answerOnWhatsApp(userId: string, m: Inbound, hint?: string
     // A card for each thing saved in this turn, built from the saved data (title, date, time, reminder, notes).
     const today = toLocalDate(new Date(), profile.timezone);
     const cards: string[] = [];
+    const texts: { label: string; text: string; notes: string; buttons: WaButton[] }[] = [];
     for (const r of results) {
       const out = r.output as Record<string, unknown> | undefined;
       if (!out || "error" in out) continue;
+      if (r.toolName === "review_text" && out.review) {
+        const v = out.review as TextReview;
+        texts.push({ label: "Texto revisado", text: v.revised, notes: reviewNotes(v), buttons: toButtons(reviewOptions(v)) });
+      } else if (r.toolName === "translate_text" && out.translation) {
+        const t = out.translation as Translation;
+        texts.push({ label: "Tradução", text: t.translation, notes: translationNotes(t), buttons: toButtons(translationOptions) });
+      }
       if ((r.toolName === "create_event" || r.toolName === "update_event") && out.event) {
         cards.push(eventCard(out.event as EventCard, today, r.toolName === "create_event" ? "Adicionado" : "Atualizado"));
       } else if ((r.toolName === "create_task" || r.toolName === "update_task") && out.task) {
@@ -95,17 +104,27 @@ export async function answerOnWhatsApp(userId: string, m: Inbound, hint?: string
       .filter((r) => r.toolName === "add_expense")
       .map((r) => (r.output as { expense?: { id: string; amount: string; description: string; category: string; date: string } }).expense)
       .filter((e): e is NonNullable<typeof e> => !!e);
-    if (added.length === 1 && !cards.length) {
+    for (const t of texts.slice(0, 5)) {
+      // The text goes alone, ready to copy or forward; the notes come next, with the buttons.
+      for (const part of splitText(t.text)) await sendWhatsAppText(m.from, part);
+      if (t.notes.length <= 1000) {
+        await sendWhatsAppButtons(m.from, t.notes, t.buttons);
+      } else {
+        for (const part of splitText(t.notes)) await sendWhatsAppText(m.from, part);
+        await sendWhatsAppButtons(m.from, "Quer outra versão do texto?", t.buttons);
+      }
+    }
+    if (added.length === 1 && !cards.length && !texts.length) {
       await sendWhatsAppButtons(m.from, reply, expenseButtons(added[0].id));
     } else {
-      if (reply !== "Feito." || !cards.length) await sendWhatsAppText(m.from, reply);
+      if (!texts.length && (reply !== "Feito." || !cards.length)) await sendWhatsAppText(m.from, reply);
       for (const c of cards.slice(0, 10)) await sendWhatsAppShareCard(m.from, c);
       for (const e of added.slice(0, 5)) {
         await sendWhatsAppButtons(m.from, `${e.amount} · ${e.description} · ${e.category} · ${e.date.split("-").reverse().join("/")}`, expenseButtons(e.id));
       }
     }
     await supabase.from("messages").insert({
-      id: newId(), role: "assistant", parts: [{ type: "text", text: [reply, ...cards].join("\n\n") }],
+      id: newId(), role: "assistant", parts: [{ type: "text", text: [...(texts.length ? texts.map((t) => `${t.label}:\n${t.text}\n\n${t.notes}`) : [reply]), ...cards].join("\n\n") }],
       created_at: new Date(Date.now() + 1).toISOString(),
     });
   } catch (err) {

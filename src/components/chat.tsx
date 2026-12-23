@@ -12,7 +12,8 @@ const SUGGESTIONS = [
   "Dentista quinta às 15h",
   "Como está minha semana?",
   "Me lembra de pagar a luz todo dia 10",
-  "Preciso comprar ração do cachorro",
+  "Revise um texto para mim",
+  "Traduza um texto para o inglês",
 ];
 
 export function Chat({ initialMessages, assistantName, userName }: { initialMessages: UIMessage[]; assistantName: string; userName: string }) {
@@ -162,7 +163,7 @@ export function Chat({ initialMessages, assistantName, userName }: { initialMess
                 if (p.type === "file" && p.mediaType?.startsWith("audio/")) {
                   return <audio key={i} src={p.url} controls className="max-w-[80%] h-10" />;
                 }
-                if (p.type.startsWith("tool-")) return <ToolPart key={i} part={p as never} />;
+                if (p.type.startsWith("tool-")) return <ToolPart key={i} part={p as never} onAsk={busy ? undefined : submit} />;
                 return null;
               })}
             </li>

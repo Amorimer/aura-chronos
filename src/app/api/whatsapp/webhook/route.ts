@@ -4,6 +4,7 @@ import { sendWhatsAppText, validSignature } from "@/lib/whatsapp";
 import { answerOnWhatsApp, type Inbound } from "@/lib/whatsapp-agent";
 import { adminClient, adminConfigured } from "@/lib/supabase/admin";
 import { parseAction, runAction } from "@/lib/wa-actions";
+import { textRequest } from "@/lib/text-review";
 
 export const maxDuration = 120;
 
@@ -70,6 +71,12 @@ async function handle(messages: Inbound[], sb: SupabaseClient, secret: string, a
       const action = parseAction(tap?.id ?? m.button?.payload);
       if (action) {
         await onTap(db, p.id, p.timezone, m, tap?.title ?? text, action);
+        continue;
+      }
+      // Buttons under a revised or translated text ("Mais formal"...): the same as asking for it in words.
+      const ask = textRequest(tap?.id);
+      if (ask) {
+        await answerOnWhatsApp(p.id, { ...m, text: { body: ask } });
         continue;
       }
       // After "Outra data", the next message is the new date for that item.

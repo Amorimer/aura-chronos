@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { AskButtons, CopyButton } from "./text-card";
+import { reviewNotes, reviewOptions, translationNotes, translationOptions, type TextReview, type Translation } from "@/lib/text-review";
+import { boldRuns } from "@/lib/rich-text";
 import { IconAlert, IconBell, IconCalendar, IconCheckSquare, IconNote, IconPhone, IconPin, IconRepeat } from "./icons";
 
 type Part = {
@@ -18,6 +21,7 @@ const RUNNING: Record<string, string> = {
   create_note: "Salvando nota", find_notes: "Procurando notas", update_note: "Atualizando nota",
   create_reminder: "Criando lembrete", list_reminders: "Olhando lembretes", cancel_reminder: "Cancelando lembrete",
   remember: "Guardando na memória", forget: "Apagando da memória",
+  review_text: "Revisando o texto", translate_text: "Traduzindo",
 };
 const REC: Record<string, string> = { daily: "todo dia", weekly: "toda semana", monthly: "todo mês", yearly: "todo ano" };
 
@@ -51,7 +55,7 @@ function Card({ icon, kind, children, footer }: { icon: React.ReactNode; kind: s
   );
 }
 
-export function ToolPart({ part }: { part: Part }) {
+export function ToolPart({ part, onAsk }: { part: Part; onAsk?: (text: string) => void }) {
   const name = part.type.slice(5);
   if (part.state === "input-streaming" || part.state === "input-available") {
     return <Chip>{RUNNING[name] ?? "Trabalhando"}…</Chip>;
@@ -118,6 +122,21 @@ export function ToolPart({ part }: { part: Part }) {
       <Card icon={<IconBell size={14} />} kind="Lembrete criado" footer={<><span className="text-xs text-muted">Chega como notificação</span><Undo table="reminders" id={r.id} /></>}>
         <div className="font-semibold text-[15px]">{r.title}</div>
         <div className="text-sm text-muted mt-0.5 first-letter:uppercase">{r.when}{r.recurrence ? ` · ${REC[r.recurrence]}` : ""}</div>
+      </Card>
+    );
+  }
+  if ((name === "review_text" && out.review) || (name === "translate_text" && out.translation)) {
+    const review = out.review as TextReview | undefined;
+    const tr = out.translation as Translation | undefined;
+    const text = review ? review.revised : tr!.translation;
+    const notes = review ? reviewNotes(review) : translationNotes(tr!);
+    return (
+      <Card icon={<IconNote size={14} />} kind={review ? "Texto revisado" : "Tradução"} footer={<CopyButton text={text} />}>
+        <div className="text-[15px] leading-[22px] whitespace-pre-wrap break-words">{text}</div>
+        <div className="mt-3 pt-3 border-t border-line text-sm text-muted whitespace-pre-wrap break-words">
+          {boldRuns(notes).map((r, i) => (r.bold ? <strong key={i} className="font-semibold text-ink">{r.text}</strong> : r.text))}
+        </div>
+        <AskButtons options={review ? reviewOptions(review) : translationOptions} onAsk={onAsk} />
       </Card>
     );
   }
