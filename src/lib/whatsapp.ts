@@ -101,7 +101,7 @@ export async function sendWhatsAppList(to: string, text: string, button: string,
 }
 
 /**
- * A reminder or the morning brief. `window` says whether the user wrote to us in the last ~23h.
+ * A reminder or the morning brief. `window` says whether the user wrote to us in the last ~24h.
  * Inside the window: free-form text with reply buttons (free). Outside: nothing, unless
  * WHATSAPP_TEMPLATES_ON=1, then an approved template (see wa-templates.ts); Meta charges per template sent.
  */

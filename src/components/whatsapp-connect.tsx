@@ -64,7 +64,7 @@ export function WhatsAppConnect({ userId, initialPhone, initialNotify }: { userI
     setMsg("Enviando…");
     const r = await fetch("/api/whatsapp/test", { method: "POST" }).then((r) => r.json()).catch(() => ({ ok: false }));
     if (r.ok) setMsg("Mensagem de teste enviada. Confira o WhatsApp.");
-    else if (r.detail?.skipped) setMsg("Faz mais de 23h que você não escreve para o Aura Cronos no WhatsApp. Mande qualquer mensagem lá e tente de novo.");
+    else if (r.detail?.skipped) setMsg("Faz mais de 24h que você não escreve para o Aura Cronos no WhatsApp. Mande qualquer mensagem lá e tente de novo.");
     else setMsg("Não foi possível enviar. Tente de novo em instantes.");
   }
 
