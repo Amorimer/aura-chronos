@@ -1,3 +1,4 @@
+import { leftOutNotes } from "./user-notes";
 import { tool } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -7,7 +8,7 @@ import { addDaysToDate, dayRange, fmtDateTime, localToUtc, toLocalDate, toLocalD
 import type { EventRow, TaskRow } from "./types";
 import { brl, canonicalCategory, monthRange, parseAmount, summarize, type ExpenseRow, type IncomeRow } from "./finance";
 
-type Ctx = { supabase: SupabaseClient; userId: string; tz: string; source: "chat" | "image" | "voice" };
+type Ctx = { supabase: SupabaseClient; userId: string; tz: string; source: "chat" | "image" | "voice"; /** What the user typed in this message. */ userText?: string };
 
 const recurrence = z.enum(["daily", "weekly", "monthly", "yearly"]).nullish()
   .describe("Repetição: daily, weekly, monthly ou yearly. Omitir se não repete.");
@@ -131,7 +132,7 @@ export function buildTools(ctx: Ctx) {
         const allDay = !!input.all_day || input.start.length === 10;
         const t = eventTimes(input.start, input.end, allDay, tz);
         const { data, error } = await supabase.from("events").insert({
-          title: input.title, location: input.location ?? null, notes: input.notes ?? null,
+          title: input.title, location: input.location ?? null, notes: input.notes?.trim() ? input.notes : leftOutNotes(ctx.userText, input.title),
           start_at: t.start_at.toISOString(), end_at: t.end_at.toISOString(), all_day: allDay,
           recurrence: input.recurrence ?? null, recurrence_until: input.recurrence_until ?? null,
           remind_minutes: input.remind_minutes === undefined ? (allDay ? null : 30) : input.remind_minutes,
@@ -216,7 +217,7 @@ export function buildTools(ctx: Ctx) {
       execute: async (input) => {
         const due = input.due ? localToUtc(input.due.length === 10 ? `${input.due}T09:00` : input.due, tz) : null;
         const { data, error } = await supabase.from("tasks").insert({
-          title: input.title, notes: input.notes ?? null, priority: input.priority ?? "normal",
+          title: input.title, notes: input.notes?.trim() ? input.notes : leftOutNotes(ctx.userText, input.title), priority: input.priority ?? "normal",
           due_at: due?.toISOString() ?? null,
         }).select().single();
         if (error) return { error: error.message };

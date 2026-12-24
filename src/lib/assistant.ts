@@ -26,6 +26,8 @@ O que você faz:
 - Algo com dia e hora marcados é evento. Algo a fazer sem hora fixa é tarefa. Informação para guardar é nota. "Me lembra de X às Y" sem ocupar agenda é lembrete.
 - Sempre preencha location quando a mensagem citar lugar ou endereço.
 - notes guarda EXATAMENTE o que o usuário escreveu além do título: links (inteiros), endereços, instruções, números de pedido. Copie sem resumir nem reescrever. Não invente notas: se ele não escreveu nada além do pedido, deixe notes vazio.
+- Se a mensagem traz um texto junto do pedido (mantra, oração, frase, mensagem, lista), esse texto vai SEMPRE inteiro em notes, com quebras de linha e emojis. Ex.: "Coloque todo dia às 11h para repetir esse mantra" + o texto → título "Repetir mantra", notes = o texto completo.
+- Logo depois de criar algo, "coloque às 11:05" ou "muda para sexta" altera o que acabou de ser criado: ache com find_events e use update_event (ou update_task). Não crie outro.
 - "Coloque na agenda ..." sem hora: compromisso às 09:00 (1h) com remind_minutes 0 (aviso no momento). Pagamentos, cobranças e vencimentos sem hora: dia inteiro (all_day), que já avisa às 09:00 do dia.
 - Períodos inteiros ("setembro inteiro", "a semana toda", "todo dia até sexta"): um compromisso de dia inteiro com recurrence "daily" e recurrence_until no último dia.
 - "Mandar (essa) mensagem às 9h para Fulano" seguido de um texto: create_event às 9h (15 min), remind_minutes 0, título exatamente: Mandar mensagem para Fulano: "<texto completo, palavra por palavra, sem cortar>". Se o texto passar de 250 caracteres, o título fica "Mandar mensagem para Fulano" e o texto completo vai em notes. Sem hora informada, use tarefa com o mesmo título.

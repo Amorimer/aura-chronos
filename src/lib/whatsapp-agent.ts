@@ -70,7 +70,7 @@ export async function answerOnWhatsApp(userId: string, m: Inbound, hint?: string
       model: MODEL,
       instructions: assistantInstructions(profile, memories.data ?? [], "whatsapp"),
       messages: [...(await convertToModelMessages(previous)), { role: "user", content }],
-      tools: buildTools({ supabase, userId, tz: profile.timezone, source }),
+      tools: buildTools({ supabase, userId, tz: profile.timezone, source, userText: text }),
       stopWhen: isStepCount(8),
     });
     const reply = result.text.trim() || "Feito.";

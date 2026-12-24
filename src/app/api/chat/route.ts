@@ -44,7 +44,10 @@ export async function POST(req: Request) {
 
   const source = files.some((f) => f.type === "file" && f.mediaType?.startsWith("image/")) ? "image"
     : files.some((f) => f.type === "file" && f.mediaType?.startsWith("audio/")) ? "voice" : "chat";
-  const tools = buildTools({ supabase, userId, tz, source });
+  const tools = buildTools({
+    supabase, userId, tz, source,
+    userText: message.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n").trim(),
+  });
 
   const instructions = assistantInstructions(profile, memories.data ?? [], "app");
 
