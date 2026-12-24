@@ -23,7 +23,7 @@ test("whole month, every day, with the user's link in the notes", () => {
     recurrence: "daily", recurrence_until: "2027-09-30", remind_at_time: "09:00",
     notes: "https://app.todoist.com/app/notifications",
   }, TODAY);
-  assert.equal(c, "📅 *Colocar o Todoist no site do Amorimer* Adicionado\n• Data: a partir de dia 1 de Set de 2027 (Qua) 🔁 todos os dias, termina no dia 30 de Set de 2027 (Qui)\n• Horário: Todo o dia\n• Aviso: 09:00, no mesmo dia\n• Notas: https://app.todoist.com/app/notifications");
+  assert.equal(c, "🌐 *Colocar o Todoist no site do Amorimer* Adicionado\n• Data: a partir de dia 1 de Set de 2027 (Qua) 🔁 todos os dias, termina no dia 30 de Set de 2027 (Qui)\n• Horário: Todo o dia\n• Aviso: 09:00, no mesmo dia\n• Notas: https://app.todoist.com/app/notifications");
 });
 
 test("tomorrow's art: title, date, time, reminder; notes only when the user wrote some", () => {
@@ -35,7 +35,7 @@ test("tasks and reminders", () => {
   assert.equal(taskCard({ title: "Cobrar R$78 de Sineu", due: "2026-11-16T09:00", priority: "normal" }, TODAY),
     "💰 *Cobrar R$78 de Sineu* Adicionada\n• Tipo: Tarefa\n• Data: dia 16 de Nov (Seg)\n• Horário: 09:00\n• Aviso: No horário do prazo");
   assert.equal(reminderCard({ title: "Tomar remédio", at: "2026-11-13T22:00", recurrence: "daily" }, TODAY),
-    "⏰ *Tomar remédio* Adicionado\n• Tipo: Lembrete\n• Data: a partir de Hoje (Sex) 🔁 todos os dias\n• Horário: 22:00\n• Aviso: No momento do lembrete");
+    "💊 *Tomar remédio* Adicionado\n• Tipo: Lembrete\n• Data: a partir de Hoje (Sex) 🔁 todos os dias\n• Horário: 22:00\n• Aviso: No momento do lembrete");
 });
 
 test("reminder of an event carries the whole card, headed by when it is", () => {
@@ -44,7 +44,7 @@ test("reminder of an event carries the whole card, headed by when it is", () => 
     title: "Oração e Visualização Profissional", all_day: false, start: "2026-12-12T14:00", end: "2026-12-12T15:00",
     recurrence: "daily", recurrence_until: "2026-12-31", remind_minutes: 0, notes,
   }, "2026-12-12", "· Agora");
-  assert.equal(c, `📅 *Oração e Visualização Profissional* · Agora\n• Data: a partir de hoje (Sáb) 🔁 todos os dias, termina no dia 31 de Dez (Qui)\n• Horário: 14:00 às 15:00\n• Aviso: No momento do evento\n• Notas: ${notes}`);
+  assert.equal(c, `🙏 *Oração e Visualização Profissional* · Agora\n• Data: a partir de hoje (Sáb) 🔁 todos os dias, termina no dia 31 de Dez (Qui)\n• Horário: 14:00 às 15:00\n• Aviso: No momento do evento\n• Notas: ${notes}`);
 });
 
 test("morning brief lists everything: events with notes, all open tasks, notes", () => {
@@ -55,7 +55,7 @@ test("morning brief lists everything: events with notes, all open tasks, notes",
     notes: [{ title: "Link do LinkedIn", body: "https://lnkd.in/p/x" }],
     pendingSpends: 2,
   });
-  assert.equal(t, "☀️ *Bom dia! Seu dia — Sábado, 12 de dezembro*\n\n📅 *Compromissos de hoje (1)*\n• 14:00 às 15:00 · 📅 *Oração e Visualização Profissional*\n   📝 Visualizo uma oportunidade.\n\n✅ *Tarefas em aberto (1)*\n• Colocar a opção de ver anúncio no app (prazo: 20/11 09:00)\n\n🗒️ *Notas (1)*\n• *Link do LinkedIn*\n   https://lnkd.in/p/x\n\n💰 2 gastos para conferir na aba Finanças.");
+  assert.equal(t, "☀️ *Bom dia! Seu dia — Sábado, 12 de dezembro*\n\n📅 *Compromissos de hoje (1)*\n• 14:00 às 15:00 · 🙏 *Oração e Visualização Profissional*\n   📝 Visualizo uma oportunidade.\n\n✅ *Tarefas em aberto (1)*\n• Colocar a opção de ver anúncio no app (prazo: 20/11 09:00)\n\n🗒️ *Notas (1)*\n• *Link do LinkedIn*\n   https://lnkd.in/p/x\n\n💰 2 gastos para conferir na aba Finanças.");
 });
 
 test("a very long brief shortens notes to fit WhatsApp's limit", () => {

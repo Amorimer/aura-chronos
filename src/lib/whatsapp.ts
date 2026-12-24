@@ -1,4 +1,6 @@
 // WhatsApp Cloud API (official, by Meta). One business number sends to each user who linked their own WhatsApp.
+import { emojiFor } from "./topic-emoji";
+import { toLocalDate } from "./time";
 import { toWhatsApp } from "./rich-text";
 import { templateMessage } from "./wa-templates";
 import type { WaButton } from "./wa-buttons";
@@ -111,13 +113,14 @@ export async function sendWhatsAppNotice(opts: {
   card?: string | null;
 }) {
   if (opts.window) {
-    const text = opts.card || `⏰ *${opts.title}*${opts.body ? `\n${opts.body}` : ""}`;
+    const emoji = opts.card?.split(" *")[0] || emojiFor(opts.title, "⏰", opts.body, toLocalDate(new Date(), "America/Sao_Paulo"));
+    const text = opts.card || `${emoji} *${opts.title}*${opts.body ? `\n${opts.body}` : ""}`;
     if (!opts.buttons?.length) return sendWhatsAppText(opts.to, text);
     // Button messages hold up to 1024 characters. A longer card goes in full as text, then the buttons.
     if (text.length <= 1000) return sendWhatsAppButtons(opts.to, text, opts.buttons);
     const r = await sendWhatsAppText(opts.to, text);
     if (!r.ok) return r;
-    return sendWhatsAppButtons(opts.to, `⏰ *${opts.title.slice(0, 200)}*`, opts.buttons);
+    return sendWhatsAppButtons(opts.to, `${emoji} *${opts.title.slice(0, 200)}*`, opts.buttons);
   }
   // Beta: zero cost. Templates are billed per message, so they only go out when explicitly turned on.
   if (process.env.WHATSAPP_TEMPLATES_ON !== "1") return { ok: false, status: 0, json: { skipped: "window closed; paid templates off (set WHATSAPP_TEMPLATES_ON=1 to enable)" } };

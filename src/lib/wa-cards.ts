@@ -2,6 +2,8 @@
 // Built from what was actually saved (not from the model's wording), so title, date, time,
 // reminder and the user's own notes always come out complete. Pure: unit tested.
 
+import { emojiFor } from "./topic-emoji.ts";
+
 const DOW = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MON = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const REC: Record<string, string> = { daily: "todos os dias", weekly: "toda semana", monthly: "todo mês", yearly: "todo ano" };
@@ -26,22 +28,6 @@ function minutesLabel(min: number) {
   return `${min} min antes`;
 }
 
-const EMOJI: [RegExp, string][] = [
-  [/computador|notebook|pc\b|impressora|imprimir/i, "💻"],
-  [/\barte\b|design|logo|desenh|ilustra|pintar/i, "🖌️"],
-  [/mensagem|whats|responder|mandar msg/i, "💬"],
-  [/ligar|ligação|telefonar/i, "📞"],
-  [/m[eé]dic|consulta|dentista|exame|postinho|hospital/i, "🩺"],
-  [/anivers[aá]rio/i, "🎂"],
-  [/reuni[aã]o|call|meet/i, "👥"],
-  [/voo|viagem|aeroporto|passagem/i, "✈️"],
-  [/pagar|boleto|conta de|cobrar|fatura|pix/i, "💰"],
-  [/academia|treino|corrida/i, "🏋️"],
-];
-export function emojiFor(title: string, fallback: string) {
-  return EMOJI.find(([re]) => re.test(title))?.[1] ?? fallback;
-}
-
 export type EventCard = {
   title: string; all_day: boolean; start: string; end: string; location?: string | null; notes?: string | null;
   recurrence?: string | null; recurrence_until?: string | null; remind_minutes?: number | null; important?: boolean;
@@ -62,7 +48,7 @@ export function eventCard(e: EventCard, today: string, verb = "Adicionado") {
   const aviso = e.all_day
     ? (e.remind_at_time ? `${e.remind_at_time}, no mesmo dia` : "Sem aviso")
     : e.remind_minutes == null ? "Sem aviso" : minutesLabel(e.remind_minutes);
-  return card(emojiFor(e.title, "📅"), e.title, verb, [
+  return card(emojiFor(e.title, "📅", e.notes, !e.recurrence || e.recurrence === "yearly" ? e.start : null), e.title, verb, [
     ["Data", data], ["Horário", time], ["Aviso", aviso + (e.important ? " · alerta insistente" : "")],
     ["Local", e.location], ["Notas", e.notes],
   ]);
@@ -70,7 +56,7 @@ export function eventCard(e: EventCard, today: string, verb = "Adicionado") {
 
 export type TaskCard = { title: string; due?: string | null; notes?: string | null; priority?: string | null };
 export function taskCard(t: TaskCard, today: string, verb = "Adicionada") {
-  return card(emojiFor(t.title, "✅"), t.title, verb, [
+  return card(emojiFor(t.title, "✅", t.notes, t.due), t.title, verb, [
     ["Tipo", "Tarefa"],
     ["Data", t.due ? dayLabel(t.due.slice(0, 10), today) : "Sem prazo"],
     ["Horário", t.due && t.due.length > 10 ? t.due.slice(11, 16) : null],
@@ -83,7 +69,7 @@ export function taskCard(t: TaskCard, today: string, verb = "Adicionada") {
 export type ReminderCard = { title: string; at: string; recurrence?: string | null };
 export function reminderCard(r: ReminderCard, today: string) {
   const day = dayLabel(r.at.slice(0, 10), today);
-  return card(emojiFor(r.title, "⏰"), r.title, "Adicionado", [
+  return card(emojiFor(r.title, "⏰", null, !r.recurrence || r.recurrence === "yearly" ? r.at : null), r.title, "Adicionado", [
     ["Tipo", "Lembrete"],
     ["Data", r.recurrence ? `a partir de ${day} 🔁 ${REC[r.recurrence] ?? r.recurrence}` : day],
     ["Horário", r.at.slice(11, 16)],
@@ -120,7 +106,7 @@ export function briefText(b: BriefData, noteLimit = 0): string {
 
   const ev = b.events.map((e) => {
     const when = e.all_day ? "Dia todo" : `${e.start.slice(11, 16)}${e.end.slice(0, 10) === e.start.slice(0, 10) && e.end.slice(11, 16) !== e.start.slice(11, 16) ? ` às ${e.end.slice(11, 16)}` : ""}`;
-    const lines = [`• ${when} · ${emojiFor(e.title, "📅")} *${e.title}*`];
+    const lines = [`• ${when} · ${emojiFor(e.title, "📅", e.notes, b.today)} *${e.title}*`];
     if (e.location) lines.push(`   📍 ${e.location}`);
     if (e.notes?.trim()) lines.push(`   📝 ${cut(e.notes.trim())}`);
     return lines.join("\n");
